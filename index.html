@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>창의력을 키우는 칠교놀이</title>
+
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Lucide Icons Removed (Using Inline SVGs) -->
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap');
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f0f9ff;
+            touch-action: none;
+            /* Prevent scrolling on mobile drag */
+        }
+
+        .font-jua {
+            font-family: 'Jua', sans-serif;
+        }
+
+        .notebook-grid {
+            background-image: linear-gradient(#e5e7eb 1px, transparent 1px),
+                linear-gradient(90deg, #e5e7eb 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useMemo } = React;
+
+        // --- Icons (Inline SVGs to avoid CDN issues) ---
+        const IconBase = ({ children, size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                {children}
+            </svg>
+        );
+
+        const Home = (props) => <IconBase {...props}><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></IconBase>;
+        const Grid = (props) => <IconBase {...props}><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><line x1="3" x2="21" y1="9" y2="9" /><line x1="3" x2="21" y1="15" y2="15" /><line x1="9" x2="9" y1="3" y2="21" /><line x1="15" x2="15" y1="3" y2="21" /></IconBase>;
+        const RotateCw = (props) => <IconBase {...props}><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /></IconBase>;
+        const RotateCcw = (props) => <IconBase {...props}><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></IconBase>;
+        const RefreshCw = (props) => <IconBase {...props}><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" /><path d="M16 21h5v-5" /></IconBase>; // Actually using this for Flip icon, maybe simpler?
+        // Better "Flip" icon (Arrow Left-Right)
+        const FlipIcon = (props) => <IconBase {...props}><path d="M8 3 4 7l4 4" /><path d="M4 7h16" /><path d="m16 21 4-4-4-4" /><path d="M20 17H4" /></IconBase>;
+
+        const Copy = (props) => <IconBase {...props}><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></IconBase>;
+        const Trash2 = (props) => <IconBase {...props}><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></IconBase>;
+        const Trophy = (props) => <IconBase {...props}><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" /><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" /><path d="M4 22h16" /><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" /><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" /><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" /></IconBase>;
+        const MousePointer2 = (props) => <IconBase {...props}><path d="m12 19 7-7 3 3V1H8l3 3-7 7Z" /></IconBase>; // Simple arrow
+
+
+
+        // --- Data Definitions ---
+
+        // Tangram Set (Standard)
+        const REFINED_PIECES = [
+            { id: "L1", name: "큰삼각형", points: "0,0 120,0 0,120", color: "#22c55e" },
+            { id: "L2", name: "큰삼각형", points: "0,0 120,0 0,120", color: "#3b82f6" },
+            { id: "M", name: "중간삼각형", points: "0,0 85,0 0,85", color: "#f97316" }, // 84.85
+            { id: "S1", name: "작은삼각형", points: "0,0 60,0 0,60", color: "#ef4444" },
+            { id: "S2", name: "작은삼각형", points: "0,0 60,0 0,60", color: "#a855f7" },
+            { id: "SQ", name: "정사각형", points: "0,0 42.4,0 42.4,42.4 0,42.4", color: "#eab308" }, // 42.42
+            { id: "P", name: "평행사변형", points: "0,0 60,0 42.4,42.4 -17.6,42.4", color: "#14b8a6" },
+        ];
+
+        // Pattern Blocks (6 Shapes)
+        const S = 50; // Side length
+        const H = S * Math.sqrt(3) / 2; // Height of triangle ~43.3
+        const PATTERN_BLOCKS = [
+            { id: "PB_TRI", name: "정삼각형", points: `0,0 ${S},0 ${S / 2},-${H}`, color: "#22c55e" }, // Green
+            { id: "PB_SQ", name: "정사각형", points: `0,0 ${S},0 ${S},${S} 0,${S}`, color: "#f97316" }, // Orange
+            { id: "PB_RHOM_B", name: "평행사변형", points: `0,0 ${S},0 ${S + S / 2},-${H} ${S / 2},-${H}`, color: "#3b82f6" }, // Blue (60/120)
+            { id: "PB_TRAP", name: "사다리꼴", points: `0,0 ${S * 2},0 ${S + S / 2},-${H} ${S / 2},-${H}`, color: "#ef4444" }, // Red
+            { id: "PB_HEX", name: "육각형", points: `${S / 2},-${H} ${S + S / 2},-${H} ${S * 2},0 ${S + S / 2},${H} ${S / 2},${H} 0,0`, color: "#eab308" }, // Yellow
+            { id: "PB_RHOM_T", name: "마름모", points: `0,0 ${S},0 ${S + S * 0.866},-${S * 0.5} ${S * 0.866},-${S * 0.5}`, color: "#d4b996" }, // Tan (30/150) approx
+        ];
+
+        const LEVELS = [
+            {
+                id: 1,
+                title: "작은 정사각형",
+                desc: "작은 삼각형 2개를 사용해 정사각형을 만드세요.",
+                // 2 Small Triangles (Leg 60, Hyp 85) joined at hypotenuse forms Square Side 60?
+                // Wait. Hypotenuse is 85. If joined at Hyp, it forms Square with side = Leg = 60. Correct.
+                targetPath: "M 0,0 L 60,0 L 60,60 L 0,60 Z",
+                allowed: ["S1", "S2"]
+            },
+            {
+                id: 2,
+                title: "중간 삼각형",
+                desc: "작은 삼각형 2개를 사용해 중간 삼각형 크기를 만드세요.",
+                targetPath: "M 0,0 L 85,0 L 0,85 Z", // Hypotenuse is 120. Legs 85.
+                allowed: ["S1", "S2"]
+            },
+            {
+                id: 3,
+                title: "평행사변형",
+                desc: "작은 삼각형 2개를 사용해 평행사변형을 만드세요.",
+                targetPath: "M 0,60 L 60,60 L 120,0 L 60,0 Z", // Points: (0,60) -> (60,60) -> (120,0) -> (60,0).
+                allowed: ["S1", "S2"]
+            },
+            {
+                id: 4,
+                title: "큰 삼각형",
+                desc: "작은 삼각형 2개와 중간 삼각형 1개로 큰 삼각형을 만드세요.",
+                targetPath: "M 0,0 L 120,0 L 0,120 Z",
+                allowed: ["S1", "S2", "M"]
+            },
+            {
+                id: 5,
+                title: "사다리꼴",
+                desc: "중간 삼각형 1개, 정사각형 1개, 작은 삼각형 2개를 사용해보세요.",
+                targetPath: "M 0,85 L 85,85 L 127,42 L 42,42 Z", // Arbitrary
+                allowed: ["M", "SQ", "S1", "S2"]
+            },
+            {
+                id: 6,
+                title: "집",
+                desc: "모든 조각을 사용하여 집 모양을 만들어보세요.",
+                targetPath: "M 0,100 L 100,0 L 200,100 L 200,250 L 0,250 Z",
+                allowed: "ALL"
+            },
+            {
+                id: 7,
+                title: "로켓",
+                desc: "우주로 날아가는 로켓을 만들어보세요.",
+                targetPath: "M 50,0 L 150,100 L 150,250 L 50,250 L 50,100 Z", // Simple bullet
+                allowed: "ALL"
+            },
+            {
+                id: 8,
+                title: "물고기",
+                desc: "헤엄치는 물고기를 만들어보세요.",
+                targetPath: "M 100,50 L 150,0 L 150,100 L 100,50 L 0,0 L 0,100 Z", // Head and Tail
+                allowed: "ALL"
+            },
+            {
+                id: 9,
+                title: "백조",
+                desc: "우아한 백조를 만들어보세요.",
+                targetPath: "M 0,150 L 50,100 L 100,100 L 150,50 L 150,150 L 50,150 Z",
+                allowed: "ALL"
+            },
+            {
+                id: 10,
+                title: "고양이",
+                desc: "앉아있는 고양이를 만들어보세요.",
+                targetPath: "M 50,50 L 100,0 L 150,50 L 150,150 L 50,150 Z", // Head ears?
+                allowed: "ALL"
+            },
+        ];
+
+        // Helper to parse points
+        function parsePoints(pointsStr) {
+            return pointsStr.trim().split(/\s+/).map(p => {
+                const [x, y] = p.split(',').map(Number);
+                return { x, y };
+            });
+        }
+
+        function getCentroid(pts) {
+            const xs = pts.map(p => p.x);
+            const ys = pts.map(p => p.y);
+            return {
+                cx: xs.reduce((a, b) => a + b, 0) / pts.length,
+                cy: ys.reduce((a, b) => a + b, 0) / pts.length
+            };
+        }
+
+        // --- Components ---
+
+        function LandingPage({ onStart }) {
+            return (
+                <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
+                    <div className="bg-white p-10 rounded-3xl shadow-xl text-center max-w-2xl w-full border-4 border-white/50 backdrop-blur">
+                        <h1 className="text-5xl font-jua text-indigo-600 mb-6 drop-shadow-md">창의력 쑥쑥! 도형 놀이</h1>
+                        <p className="text-xl text-slate-600 mb-10 font-medium">원하는 모드를 선택해 놀아보세요!</p>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <button
+                                onClick={() => onStart('FREE')}
+                                className="group relative overflow-hidden p-6 rounded-2xl bg-white border-2 border-indigo-100 shadow-lg hover:shadow-2xl hover:border-indigo-300 transition-all text-left"
+                            >
+                                <div className="absolute inset-0 bg-indigo-50 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                                <div className="relative z-10">
+                                    <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mb-4 text-indigo-600">
+                                        <MousePointer2 size={24} />
+                                    </div>
+                                    <h3 className="text-2xl font-bold text-slate-800 mb-2">자유 모양 만들기</h3>
+                                    <p className="text-slate-500">6가지 모양 조각으로<br />자유롭게 꾸며보세요!<br />(패턴블록)</p>
+                                </div>
+                            </button>
+
+                            <button
+                                onClick={() => onStart('POLYGON')}
+                                className="group relative overflow-hidden p-6 rounded-2xl bg-white border-2 border-emerald-100 shadow-lg hover:shadow-2xl hover:border-emerald-300 transition-all text-left"
+                            >
+                                <div className="absolute inset-0 bg-emerald-50 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                                <div className="relative z-10">
+                                    <div className="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center mb-4 text-emerald-600">
+                                        <Trophy size={24} />
+                                    </div>
+                                    <h3 className="text-2xl font-bold text-slate-800 mb-2">칠교 조각 맞추기</h3>
+                                    <p className="text-slate-500">7가지 칠교 조각으로<br />제시된 모양을 맞춰요.<br />(탱그램)</p>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function App() {
+            const [mode, setMode] = useState(null); // 'FREE' or 'POLYGON' or null
+            const [levelIdx, setLevelIdx] = useState(0);
+
+            // Shared State
+            const [pieces, setPieces] = useState([]);
+
+            // Settings
+            const [snap, setSnap] = useState(true);
+            const [showGrid, setShowGrid] = useState(true);
+
+            // Initialize Pieces
+            const initPieces = (modeType, levelIndex = 0) => {
+                let initial = [];
+                if (modeType === 'FREE') {
+                    // Pattern Blocks (Spread out)
+                    const gap = 120;
+                    // Provide a few of each to start
+                    initial = PATTERN_BLOCKS.map(p => ({ ...p })).concat(PATTERN_BLOCKS.map(p => ({ ...p }))).map((p, i) => ({
+                        ...p,
+                        uuid: Math.random().toString(36).substr(2, 9),
+                        x: 100 + (i % 6) * gap,
+                        y: 100 + Math.floor(i / 6) * gap,
+                        rot: 0,
+                        flip: false,
+                        z: i
+                    }));
+                } else {
+                    // Tangram Mode: Refined Pieces
+                    initial = REFINED_PIECES.map((p, i) => ({
+                        ...p,
+                        uuid: Math.random().toString(36).substr(2, 9),
+                        x: 50 + i * 110,
+                        y: 500, // Bottom dock
+                        rot: 0,
+                        flip: false,
+                        z: i
+                    }));
+                }
+                setPieces(initial);
+            };
+
+            const startGame = (selectedMode) => {
+                setMode(selectedMode);
+                initPieces(selectedMode);
+            };
+
+            const goHome = () => {
+                if (confirm("초기화면으로 돌아가시겠습니까? 작업 내용이 사라집니다.")) {
+                    setMode(null);
+                }
+            };
+
+            // Add a "More Pieces" button for Free Mode
+            const addRandomPiece = () => {
+                const p = PATTERN_BLOCKS[Math.floor(Math.random() * PATTERN_BLOCKS.length)];
+                setPieces(prev => [...prev, {
+                    ...p,
+                    uuid: Math.random().toString(36).substr(2, 9),
+                    x: 400,
+                    y: 300,
+                    rot: 0,
+                    flip: false,
+                    z: Math.max(...prev.map(p => p.z), 0) + 1
+                }]);
+            };
+
+            if (!mode) return <LandingPage onStart={startGame} />;
+
+            return (
+                <div className="h-screen w-screen flex flex-col bg-slate-50 overflow-hidden">
+                    {/* Header */}
+                    <header className="h-16 bg-white border-b flex items-center justify-between px-6 shadow-sm z-20">
+                        <div className="flex items-center gap-4">
+                            <button onClick={goHome} className="p-2 hover:bg-slate-100 rounded-full text-slate-500 transition-colors">
+                                <Home size={24} />
+                            </button>
+                            <h1 className="text-xl font-bold text-slate-800 font-jua">
+                                {mode === 'FREE' ? "자유 모양 만들기 (패턴블록)" : `칠교 놀이 - ${LEVELS[levelIdx]?.title}`}
+                            </h1>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                            {/* Mode Specific Controls */}
+                            {mode === 'FREE' && (
+                                <button onClick={addRandomPiece} className="px-3 py-1 bg-indigo-500 text-white rounded hover:bg-indigo-600 font-bold text-sm shadow mr-2">
+                                    + 조각 추가
+                                </button>
+                            )}
+
+                            {mode === 'POLYGON' && (
+                                <div className="flex gap-2 mr-4">
+                                    <button
+                                        onClick={() => setLevelIdx(Math.max(0, levelIdx - 1))}
+                                        disabled={levelIdx === 0}
+                                        className="px-3 py-1 bg-slate-100 rounded hover:bg-slate-200 disabled:opacity-50 font-bold text-slate-600"
+                                    >Prev</button>
+                                    <span className="px-2 py-1 font-mono flex items-center">{levelIdx + 1} / {LEVELS.length}</span>
+                                    <button
+                                        onClick={() => {
+                                            const next = Math.min(LEVELS.length - 1, levelIdx + 1);
+                                            setLevelIdx(next);
+                                            initPieces('POLYGON', next);
+                                        }}
+                                        disabled={levelIdx === LEVELS.length - 1}
+                                        className="px-3 py-1 bg-slate-100 rounded hover:bg-slate-200 disabled:opacity-50 font-bold text-slate-600"
+                                    >Next</button>
+                                </div>
+                            )}
+
+                            <label className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 rounded-lg cursor-pointer hover:bg-slate-200 transition-colors">
+                                <Grid size={18} className={showGrid ? "text-indigo-600" : "text-gray-400"} />
+                                <span className="text-sm font-medium text-slate-600">격자</span>
+                                <input type="checkbox" className="hidden" checked={showGrid} onChange={e => setShowGrid(e.target.checked)} />
+                            </label>
+                            <label className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 rounded-lg cursor-pointer hover:bg-slate-200 transition-colors">
+                                <div className={`w-4 h-4 rounded-full border-2 ${snap ? 'bg-indigo-500 border-indigo-500' : 'border-gray-400'}`}></div>
+                                <span className="text-sm font-medium text-slate-600">자석효과</span>
+                                <input type="checkbox" className="hidden" checked={snap} onChange={e => setSnap(e.target.checked)} />
+                            </label>
+                        </div>
+                    </header>
+
+                    {/* Main Workspace */}
+                    <div className="flex-1 flex overflow-hidden">
+                        <Workspace
+                            mode={mode}
+                            pieces={pieces}
+                            setPieces={setPieces}
+                            snap={snap}
+                            showGrid={showGrid}
+                            level={mode === 'POLYGON' ? LEVELS[levelIdx] : null}
+                            initPieces={initPieces}
+                        />
+                    </div>
+                </div>
+            );
+        }
+
+        function Workspace({ mode, pieces, setPieces, snap, showGrid, level, initPieces }) {
+            const svgRef = useRef(null);
+            const [activeId, setActiveId] = useState(null);
+            const [drag, setDrag] = useState(null); // { mode: 'MOVE' | 'ROTATE', uuid, ... }
+            const [startAngle, setStartAngle] = useState(0);
+            const [startRot, setStartRot] = useState(0);
+
+            // ViewBox State (Pan/Zoom could be added later, fixed for now)
+            const viewBox = { w: 1200, h: 800 };
+
+            const selectedPiece = useMemo(() => pieces.find(p => p.uuid === activeId), [pieces, activeId]);
+
+            // Handlers
+            const getSvgPoint = (clientX, clientY) => {
+                const svg = svgRef.current;
+                if (!svg) return { x: 0, y: 0 };
+                const pt = svg.createSVGPoint();
+                pt.x = clientX;
+                pt.y = clientY;
+                const ctm = svg.getScreenCTM();
+                return pt.matrixTransform(ctm.inverse());
+            };
+
+            const handlePointerDown = (e, uuid, type = 'MOVE') => {
+                e.stopPropagation();
+                e.preventDefault();
+                const p = getSvgPoint(e.clientX, e.clientY);
+                const piece = pieces.find(x => x.uuid === uuid);
+                if (!piece) return;
+
+                setActiveId(uuid);
+
+                if (type === 'ROTATE') {
+                    // Start Rotation
+                    // Calculate angle from centroid to mouse
+                    const pts = parsePoints(piece.points);
+                    const { cx, cy } = getCentroid(pts);
+                    // The rotation pivot is (cx, cy) in local coordinates.
+                    // Its screen position is (piece.x + cx, piece.y + cy) before any rotation of the piece itself.
+                    // After piece rotation, the pivot point is still (piece.x + cx, piece.y + cy) in the SVG coordinate system.
+                    // The transform applied to the <g> element is:
+                    // translate(p.x, p.y) -> move origin to (p.x, p.y)
+                    // translate(cx, cy) -> move origin to (p.x + cx, p.y + cy) (this is the pivot)
+                    // rotate(p.rot) -> rotate around this pivot
+                    // translate(-cx, -cy) -> move origin back to (p.x, p.y)
+                    // So, the effective pivot point in the SVG coordinate system is (p.x + cx, p.y + cy).
+
+                    const pivotX = piece.x + cx;
+                    const pivotY = piece.y + cy;
+                    const angle = Math.atan2(p.y - pivotY, p.x - pivotX) * 180 / Math.PI;
+
+                    setDrag({ mode: 'ROTATE', uuid, pivotX, pivotY });
+                    setStartAngle(angle);
+                    setStartRot(piece.rot);
+
+                } else {
+                    // Start Move
+                    // Bring to front
+                    const maxZ = Math.max(...pieces.map(p => p.z)) + 1;
+                    setPieces(prev => prev.map(pt => pt.uuid === uuid ? { ...pt, z: maxZ } : pt));
+
+                    setDrag({
+                        mode: 'MOVE',
+                        uuid,
+                        offsetX: p.x - piece.x,
+                        offsetY: p.y - piece.y
+                    });
+                }
+
+                e.currentTarget.setPointerCapture(e.pointerId);
+            };
+
+            const handlePointerMove = (e) => {
+                if (!drag) return;
+                const p = getSvgPoint(e.clientX, e.clientY);
+
+                if (drag.mode === 'ROTATE') {
+                    const angle = Math.atan2(p.y - drag.pivotY, p.x - drag.pivotX) * 180 / Math.PI;
+                    const delta = angle - startAngle;
+
+                    setPieces(prev => prev.map(pt => {
+                        if (pt.uuid !== drag.uuid) return pt;
+                        return { ...pt, rot: (startRot + delta + 360) % 360 };
+                    }));
+
+                } else {
+                    // MOVE
+                    setPieces(prev => prev.map(pt => {
+                        if (pt.uuid !== drag.uuid) return pt;
+                        return { ...pt, x: p.x - drag.offsetX, y: p.y - drag.offsetY };
+                    }));
+                }
+            };
+
+            const handlePointerUp = (e) => {
+                if (!drag) return;
+                const uuid = drag.uuid;
+                const modeType = drag.mode;
+                setDrag(null);
+
+                if (modeType === 'MOVE' && snap) {
+                    const GRID_SIZE = 10;
+                    setPieces(prev => prev.map(pt => {
+                        if (pt.uuid !== uuid) return pt;
+                        return {
+                            ...pt,
+                            x: Math.round(pt.x / GRID_SIZE) * GRID_SIZE,
+                            y: Math.round(pt.y / GRID_SIZE) * GRID_SIZE
+                        };
+                    }));
+                }
+
+                // Snap rotation? Maybe to nearest 15/45?
+                if (modeType === 'ROTATE' && snap) {
+                    setPieces(prev => prev.map(pt => {
+                        if (pt.uuid !== uuid) return pt;
+                        return { ...pt, rot: Math.round(pt.rot / 15) * 15 }; // Snap to 15 degrees
+                    }));
+                }
+            };
+
+            const transformPiece = (action, val) => {
+                if (!selectedPiece) return;
+                setPieces(prev => prev.map(p => {
+                    if (p.uuid !== activeId) return p;
+                    if (action === 'ROTATE') return { ...p, rot: (p.rot + val + 360) % 360 };
+                    if (action === 'FLIP') return { ...p, flip: !p.flip };
+                    return p;
+                }));
+            };
+
+            const deletePiece = () => {
+                if (!selectedPiece) return;
+                setPieces(prev => prev.filter(p => p.uuid !== activeId));
+                setActiveId(null);
+            };
+
+            const copyPiece = () => {
+                if (!selectedPiece) return;
+                const newPiece = {
+                    ...selectedPiece,
+                    uuid: Math.random().toString(36).substr(2, 9),
+                    x: selectedPiece.x + 20,
+                    y: selectedPiece.y + 20,
+                    z: Math.max(...pieces.map(p => p.z), 0) + 1
+                };
+                setPieces(prev => [...prev, newPiece]);
+                setActiveId(newPiece.uuid);
+            };
+
+            const clearBoard = () => {
+                initPieces(mode, level?.id);
+            }
+
+            // --- Render Helpers ---
+            const gridLines = useMemo(() => {
+                if (!showGrid) return null;
+                const lines = [];
+                const step = 50;
+                for (let x = 0; x <= viewBox.w; x += step)
+                    lines.push(<line key={`v${x}`} x1={x} y1={0} x2={x} y2={viewBox.h} stroke="#e2e8f0" strokeWidth={1} />);
+                for (let y = 0; y <= viewBox.h; y += step)
+                    lines.push(<line key={`h${y}`} x1={0} y1={y} x2={viewBox.w} y2={y} stroke="#e2e8f0" strokeWidth={1} />);
+                return <g opacity={0.5}>{lines}</g>;
+            }, [showGrid]);
+
+            return (
+                <div className="flex-1 flex relative">
+                    {/* Left Sidebar Tools */}
+                    <div className="w-64 bg-white border-r p-4 flex flex-col gap-4 shadow-sm z-10 overflow-y-auto">
+                        <div className="bg-slate-50 p-3 rounded-xl border">
+                            <h3 className="text-sm font-bold text-slate-500 mb-2 uppercase tracking-wider">조작 패널</h3>
+                            <div className="grid grid-cols-2 gap-2">
+                                <button onClick={() => transformPiece('ROTATE', -15)} disabled={!selectedPiece} className="btn-tool" tooltip="-15°"><RotateCcw size={18} /> -15°</button>
+                                <button onClick={() => transformPiece('ROTATE', 15)} disabled={!selectedPiece} className="btn-tool" tooltip="+15°"><RotateCw size={18} /> +15°</button>
+                                <button onClick={() => transformPiece('ROTATE', -45)} disabled={!selectedPiece} className="btn-tool"><RotateCcw size={18} /> -45°</button>
+                                <button onClick={() => transformPiece('ROTATE', 45)} disabled={!selectedPiece} className="btn-tool"><RotateCw size={18} /> +45°</button>
+                                <button onClick={() => transformPiece('FLIP')} disabled={!selectedPiece} className="btn-tool col-span-2"><FlipIcon size={18} /> 뒤집기</button>
+                            </div>
+                        </div>
+
+                        {mode === 'FREE' && (
+                            <div className="bg-slate-50 p-3 rounded-xl border">
+                                <h3 className="text-sm font-bold text-slate-500 mb-2 uppercase tracking-wider">편집</h3>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <button onClick={copyPiece} disabled={!selectedPiece} className="btn-tool text-emerald-600"><Copy size={18} /> 복사</button>
+                                    <button onClick={deletePiece} disabled={!selectedPiece} className="btn-tool text-rose-500"><Trash2 size={18} /> 삭제</button>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="mt-auto">
+                            <button onClick={clearBoard} className="w-full py-2 bg-slate-200 hover:bg-slate-300 rounded-lg text-slate-600 font-bold transition">
+                                초기화
+                            </button>
+                        </div>
+
+                        {/* Selected Info */}
+                        <div className="text-xs text-slate-400 text-center">
+                            {selectedPiece ? selectedPiece.name : "조각을 선택하세요"}
+                        </div>
+                    </div>
+
+                    {/* SVG Area */}
+                    <div className="flex-1 bg-slate-100 relative overflow-hidden touch-none notebook-grid">
+                        <svg
+                            ref={svgRef}
+                            viewBox={`0 0 ${viewBox.w} ${viewBox.h}`}
+                            className="w-full h-full"
+                            onPointerMove={handlePointerMove}
+                            onPointerUp={handlePointerUp}
+                            onPointerCancel={handlePointerUp}
+                            onPointerDown={() => setActiveId(null)}
+                        >
+                            {/* Grid */}
+                            {/* {gridLines} */}
+                            {/* CSS notebook grid used instead for better perf/look, but SVG grid is also possible. */}
+
+                            {/* Polygon Mode Target (Background) */}
+                            {mode === 'POLYGON' && level && (
+                                <g transform="translate(300, 200) scale(2)">
+                                    <path
+                                        d={level.targetPath}
+                                        fill="#e2e8f0"
+                                        stroke="#cbd5e1"
+                                        strokeWidth="2"
+                                        strokeDasharray="4 4"
+                                    />
+                                    {/* Text or hint could go here */}
+                                </g>
+                            )}
+                            {/* Level Text */}
+                            {mode === 'POLYGON' && level && (
+                                <text x="50" y="50" fontSize="24" fill="#64748b" fontWeight="bold" fontFamily="Jua">{level.desc}</text>
+                            )}
+
+                            {/* Pieces */}
+                            {pieces.sort((a, b) => a.z - b.z).map(p => {
+                                const pts = parsePoints(p.points);
+                                const { cx, cy } = getCentroid(pts);
+                                const isSel = p.uuid === activeId;
+                                const sx = p.flip ? -1 : 1;
+
+                                return (
+                                    <g
+                                        key={p.uuid}
+                                        transform={`translate(${p.x} ${p.y}) translate(${cx} ${cy}) rotate(${p.rot}) scale(${sx} 1) translate(${-cx} ${-cy})`}
+                                        onPointerDown={(e) => handlePointerDown(e, p.uuid)}
+                                        className="cursor-pointer transition-opacity"
+                                        style={{ filter: isSel ? 'drop-shadow(0 4px 6px rgba(0,0,0,0.3))' : 'drop-shadow(0 2px 3px rgba(0,0,0,0.1))' }}
+                                    >
+                                        <polygon
+                                            points={p.points}
+                                            fill={p.color}
+                                            stroke={isSel ? "white" : "rgba(0,0,0,0.1)"}
+                                            strokeWidth={isSel ? 3 : 1}
+                                            strokeLinejoin="round"
+                                        />
+                                        {/* Large hit area */}
+                                        <polygon points={p.points} fill="transparent" stroke="transparent" strokeWidth="20" />
+
+                                        {/* Rotation Handle */}
+                                        {isSel && (
+                                            <g transform={`translate(${cx}, ${-20})`}
+                                                onPointerDown={(e) => handlePointerDown(e, p.uuid, 'ROTATE')}
+                                                className="cursor-auto"
+                                            >
+                                                <line x1="0" y1="20" x2="0" y2="0" stroke="#3b82f6" strokeWidth="2" strokeDasharray="3 3" />
+                                                <circle cx="0" cy="0" r="12" fill="white" stroke="#3b82f6" strokeWidth="2" />
+                                                <g transform="translate(-6, -6) scale(0.5)">
+                                                    <RotateCw size={24} color="#3b82f6" />
+                                                </g>
+                                            </g>
+                                        )}
+                                    </g>
+                                );
+                            })}
+                        </svg>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+
+    <style type="text/tailwindcss">
+        .btn-tool {
+            @apply flex items-center justify-center gap-2 p-3 rounded-lg bg-white border border-slate-200 text-slate-700 font-medium text-sm transition-all shadow-sm;
+        }
+
+        .btn-tool:hover:not(:disabled) {
+            @apply bg-indigo-50 border-indigo-200 text-indigo-700 shadow;
+        }
+
+        .btn-tool:disabled {
+            @apply opacity-50 cursor-not-allowed bg-slate-50;
+        }
+    </style>
+</body>
+
+</html>
